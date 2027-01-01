@@ -8,6 +8,11 @@
     <img alt="License" src="https://img.shields.io/badge/License-MIT-5856D6?style=flat-square" />
     <img alt="Offline" src="https://img.shields.io/badge/Mode-Local%20%26%20Offline-FF9500?style=flat-square" />
   </p>
+  <p>
+    <a href="https://github.com/yisefmahdi/YAI-Power/releases/latest">
+      <img alt="Download YAI Power.exe" src="https://img.shields.io/badge/%E2%AC%87%20%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20YAI%20Power.exe-v1.0.0%20%7C%20Windows%2064--bit-34C759?style=for-the-badge" />
+    </a>
+  </p>
 </div>
 
 ---
