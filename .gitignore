@@ -1,0 +1,35 @@
+# Personal & local runtime data (NEVER commit)
+data.json
+data.tmp*
+*.log
+
+# Secrets & environment
+.env
+.env.*
+*.pem
+*.key
+*.crt
+
+# Build outputs, heavy binaries & distributable packages
+*.exe
+*.zip
+*.spec
+_build_tmp/
+build/
+dist/
+LaptopPowerMonitor-Package/
+YAI-Power-Package/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

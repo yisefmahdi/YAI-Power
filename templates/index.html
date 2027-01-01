@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YAI Power — الطاقة</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}?v=19" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=19" />
+</head>
+<body>
+  <!-- Frosted Sticky Top Bar (macOS / iOS style) -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark brand-logo-img" aria-hidden="true">
+          <img src="{{ url_for('static', filename='favicon.png') }}?v=19" alt="YAI Power" width="38" height="38" />
+        </div>
+        <div class="brand-text">
+          <h1>YAI Power</h1>
+          <p id="deviceSpecs" class="subtitle">إدارة الطاقة</p>
+        </div>
+      </div>
+
+      <nav class="topbar-nav" aria-label="التنقل الرئيسي">
+        <a href="/" class="nav-tab active" aria-current="page">الطاقة</a>
+        <a href="/apps" class="nav-tab">التطبيقات الخلفية</a>
+        <a href="/analytics" class="nav-tab">تحليل البيانات</a>
+      </nav>
+
+      <div class="topbar-controls">
+        <div id="powerStatusPill" class="status-pill status-loading">
+          <span class="dot"></span>
+          <span id="powerStatusText">جاري الاتصال</span>
+        </div>
+
+        <div class="battery-widget" aria-label="مستوى البطارية">
+          <div class="battery-shell">
+            <div id="batteryFill" class="battery-fill" style="width: 50%"></div>
+          </div>
+          <span id="batteryPercent" class="battery-pct">--%</span>
+        </div>
+
+        <button id="themeToggleBtn" class="icon-btn" type="button" title="تبديل المظهر الفاتح / الداكن" aria-label="تبديل المظهر">
+          <svg id="themeIconSun" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+          </svg>
+          <svg id="themeIconMoon" class="hidden" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero Bento Cards -->
+    <section class="hero-grid">
+      <!-- Live Wall Draw -->
+      <article class="card hero-card">
+        <div class="card-head">
+          <span id="wallHeroLabel" class="eyebrow">السحب المباشر من الحائط</span>
+          <span id="wallSourceBadge" class="badge">حساس مباشر</span>
+        </div>
+
+        <div class="hero-figure">
+          <span id="wallAcW" class="display-num">0.0</span>
+          <span class="display-unit">واط</span>
+        </div>
+
+        <div class="mini-grid">
+          <div class="mini-cell">
+            <span id="sub1Label" class="label">استهلاك الجهاز</span>
+            <strong id="systemDcW">0.0 W</strong>
+          </div>
+          <div class="mini-cell">
+            <span id="sub2Label" class="label">شحن البطارية</span>
+            <strong id="chargeW">0.0 W</strong>
+          </div>
+          <div class="mini-cell">
+            <span id="sub3Label" class="label">تكلفة الساعة</span>
+            <strong id="hourlyNow">0.000</strong>
+          </div>
+        </div>
+
+        <p id="modeExplanation" class="footnote-pill">جاري تحليل حالة الطاقة والشاحن...</p>
+      </article>
+
+      <!-- Active Session Cost -->
+      <article class="card hero-card">
+        <div class="card-head">
+          <span class="eyebrow">تكلفة الجلسة الحالية</span>
+          <span id="trackingStateBadge" class="badge badge-green">قيد الحساب</span>
+        </div>
+
+        <div class="hero-figure">
+          <span id="sessionCost" class="display-num num-green">0.0000</span>
+          <span id="sessionCurrency" class="display-unit">₪</span>
+        </div>
+
+        <div class="mini-grid">
+          <div class="mini-cell">
+            <span class="label">الاستهلاك</span>
+            <strong id="sessionKwh">0.00000 kWh</strong>
+          </div>
+          <div class="mini-cell">
+            <span class="label">مدة الشاحن</span>
+            <strong id="sessionDuration">00:00:00</strong>
+          </div>
+          <div class="mini-cell">
+            <span class="label">متوسط السحب</span>
+            <strong id="sessionAvgW">0.0 W</strong>
+          </div>
+        </div>
+
+        <div id="chargingSummaryNote" class="footnote-pill">
+          شحن البطارية الفعلي: <strong>0.00 Wh</strong> · مدة الشحن: <strong>0 ث</strong>
+        </div>
+
+        <div class="action-row">
+          <button id="toggleTrackingBtn" class="btn btn-tinted" type="button">إيقاف مؤقت</button>
+          <button id="saveSessionBtn" class="btn btn-primary" type="button">حفظ وتصفير الجلسة</button>
+        </div>
+      </article>
+    </section>
+
+    <!-- Summary Strip (4 concise Apple KPI tiles) -->
+    <section class="kpi-strip">
+      <div class="card kpi-card">
+        <span class="label">إجمالي اليوم</span>
+        <strong id="todayCost" class="kpi-val">0.000 ₪</strong>
+        <span id="todayKwh" class="kpi-sub">0.0000 kWh · 0 د</span>
+      </div>
+      <div class="card kpi-card">
+        <span class="label">الإجمالي التراكمي</span>
+        <strong id="allTimeCost" class="kpi-val">0.000 ₪</strong>
+        <span id="allTimeKwh" class="kpi-sub">0.0000 kWh</span>
+      </div>
+      <div class="card kpi-card">
+        <span class="label">التقدير اليومي (8 س)</span>
+        <strong id="dailyEst" class="kpi-val">0.000 ₪</strong>
+        <span class="kpi-sub">حسب متوسط جلستك</span>
+      </div>
+      <div class="card kpi-card">
+        <span class="label">التقدير الشهري</span>
+        <strong id="monthlyEst" class="kpi-val">0.00 ₪</strong>
+        <span id="peakWText" class="kpi-sub">أعلى سحب: 0.0 W</span>
+      </div>
+    </section>
+
+    <!-- Live Chart -->
+    <section class="card">
+      <div class="section-head">
+        <div>
+          <h2>منحنى الطاقة المباشر</h2>
+          <p class="section-sub">آخر 3 دقائق من القراءات الحية</p>
+        </div>
+        <div class="legend">
+          <span><i class="leg-dot leg-wall"></i>الحائط (AC)</span>
+          <span><i class="leg-dot leg-dc"></i>الجهاز (DC)</span>
+          <span><i class="leg-dot leg-chg"></i>الشحن</span>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="powerChart"></canvas>
+      </div>
+    </section>
+
+    <!-- Breakdown & Settings -->
+    <section class="two-col">
+      <!-- Component Breakdown -->
+      <article class="card">
+        <div class="section-head">
+          <div>
+            <h2>توزيع الاستهلاك</h2>
+            <p class="section-sub">قراءات فورية من حساسات العتاد</p>
+          </div>
+        </div>
+
+        <div class="meter-list">
+          <div class="meter-row">
+            <div class="meter-top">
+              <div class="meter-name">
+                <span>المعالج (CPU)</span>
+                <span id="cpuSrcTag" class="pill-tag">RAPL</span>
+              </div>
+              <div class="meter-val">
+                <strong id="cpuW">0.0 W</strong>
+                <span id="cpuPct">(0%)</span>
+              </div>
+            </div>
+            <div class="track"><div id="cpuBar" class="fill fill-blue"></div></div>
+          </div>
+
+          <div class="meter-row">
+            <div class="meter-top">
+              <div class="meter-name">
+                <span>كرت الشاشة (GPU)</span>
+                <span id="gpuSrcTag" class="pill-tag">nvidia-smi</span>
+              </div>
+              <div class="meter-val">
+                <strong id="gpuW">0.0 W</strong>
+                <span id="gpuPct">(0%)</span>
+              </div>
+            </div>
+            <div class="track"><div id="gpuBar" class="fill fill-indigo"></div></div>
+          </div>
+
+          <div class="meter-row">
+            <div class="meter-top">
+              <div class="meter-name">
+                <span>الشاشة واللوحة</span>
+                <span id="baseSrcTag" class="pill-tag tag-soft">معاير</span>
+              </div>
+              <div class="meter-val">
+                <strong id="restW">0.0 W</strong>
+              </div>
+            </div>
+            <div class="track"><div id="restBar" class="fill fill-green"></div></div>
+          </div>
+
+          <div class="meter-row">
+            <div class="meter-top">
+              <div class="meter-name">
+                <span>شحن البطارية</span>
+                <span class="pill-tag">مقاس</span>
+              </div>
+              <div class="meter-val">
+                <strong id="chargeBarW">0.0 W</strong>
+              </div>
+            </div>
+            <div class="track"><div id="chargeBar" class="fill fill-orange"></div></div>
+          </div>
+
+          <div class="meter-row">
+            <div class="meter-top">
+              <div class="meter-name">
+                <span>فاقد الشاحن</span>
+                <span id="effTag" class="pill-tag tag-soft">86%</span>
+              </div>
+              <div class="meter-val">
+                <strong id="lossW">0.0 W</strong>
+              </div>
+            </div>
+            <div class="track"><div id="lossBar" class="fill fill-red"></div></div>
+          </div>
+        </div>
+
+        <div class="inset-panel">
+          <div class="inset-text">
+            <strong>المعايرة التلقائية</strong>
+            <span id="calibrationInfo">جاري التحقق...</span>
+          </div>
+          <button id="resetCalBtn" class="text-btn" type="button">إعادة الضبط</button>
+        </div>
+      </article>
+
+      <!-- System Settings Style Form -->
+      <article class="card">
+        <div class="section-head">
+          <div>
+            <h2>تعرفة الكهرباء والدقة</h2>
+            <p class="section-sub">يعاد حساب التكلفة تلقائياً فور الحفظ</p>
+          </div>
+          <span id="settingsSavedMsg" class="saved-badge">تم الحفظ</span>
+        </div>
+
+        <form id="settingsForm" class="form-stack">
+          <div class="grouped-fields">
+            <div class="field-line">
+              <label for="priceInput">سعر الكيلوواط (kWh)</label>
+              <input id="priceInput" type="number" step="0.001" min="0" max="1000" value="0.65" />
+            </div>
+
+            <div class="field-line">
+              <label for="currencySelect">العملة</label>
+              <select id="currencySelect">
+                <option value="₪|شيكل">شيكل (₪)</option>
+                <option value="ج.م|جنيه">جنيه مصري (ج.م)</option>
+                <option value="ر.س|ريال">ريال سعودي (ر.س)</option>
+                <option value="د.إ|درهم">درهم إماراتي (د.إ)</option>
+                <option value="د.أ|دينار">دينار أردني (د.أ)</option>
+                <option value="$|دولار">دولار ($)</option>
+                <option value="€|يورو">يورو (€)</option>
+                <option value="custom|مخصص">أخرى...</option>
+              </select>
+            </div>
+
+            <div id="customCurrencyRow" class="field-line hidden">
+              <label for="customCurrencyInput">الرمز المخصص</label>
+              <input id="customCurrencyInput" type="text" maxlength="8" placeholder="مثلاً: د.ك" />
+            </div>
+
+            <div class="field-line">
+              <label for="efficiencyInput">كفاءة الشاحن (%)</label>
+              <input id="efficiencyInput" type="number" step="1" min="65" max="98" value="86" />
+            </div>
+
+            <div class="field-line">
+              <label for="manualBaseInput">الاستهلاك الأساسي (W)</label>
+              <input id="manualBaseInput" type="number" step="0.5" min="2" max="50" value="10.5" />
+            </div>
+          </div>
+
+          <div class="grouped-fields">
+            <label class="switch-line">
+              <span>معايرة تلقائية من البطارية</span>
+              <span class="apple-switch">
+                <input id="autoCalToggle" type="checkbox" checked />
+                <span class="slider"></span>
+              </span>
+            </label>
+
+            <label class="switch-line">
+              <span>الحساب عند التوصيل بالشاحن فقط</span>
+              <span class="apple-switch">
+                <input id="countOnlyAcToggle" type="checkbox" checked />
+                <span class="slider"></span>
+              </span>
+            </label>
+
+            <label class="switch-line">
+              <span>فتح الصفحة تلقائياً عند شبك الشاحن</span>
+              <span class="apple-switch">
+                <input id="autoOpenToggle" type="checkbox" checked />
+                <span class="slider"></span>
+              </span>
+            </label>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">حفظ الإعدادات</button>
+        </form>
+      </article>
+    </section>
+
+    <!-- What-If Cost Estimator -->
+    <section class="card">
+      <div class="section-head">
+        <div>
+          <h2>حاسبة التكلفة السريعة</h2>
+          <p class="section-sub">قدّر مصروفك حسب نمط الاستخدام اليومي</p>
+        </div>
+      </div>
+
+      <div class="segmented preset-chips" role="group" aria-label="أوضاع الاستخدام">
+        <button type="button" class="chip" data-w="22">تصفح · 22W</button>
+        <button type="button" class="chip active" data-w="42">عمل · 42W</button>
+        <button type="button" class="chip" data-w="75">تصميم · 75W</button>
+        <button type="button" class="chip" data-w="115">ألعاب · 115W</button>
+        <button type="button" class="chip" id="useCurrentWChip">السحب الحالي</button>
+      </div>
+
+      <div class="calc-grid">
+        <div class="soft-input">
+          <label for="calcWatts">متوسط الواط (W)</label>
+          <input id="calcWatts" type="number" step="1" min="1" max="500" value="42" />
+        </div>
+        <div class="soft-input">
+          <label for="calcHours">ساعات يومياً</label>
+          <input id="calcHours" type="number" step="0.5" min="0.5" max="24" value="8" />
+        </div>
+        <div class="soft-input">
+          <label for="calcDays">أيام شهرياً</label>
+          <input id="calcDays" type="number" step="1" min="1" max="31" value="30" />
+        </div>
+      </div>
+
+      <div class="calc-results">
+        <div class="calc-tile">
+          <span class="label">بالساعة</span>
+          <strong id="calcPerHour">0.000</strong>
+        </div>
+        <div class="calc-tile">
+          <span class="label">باليوم</span>
+          <strong id="calcPerDay">0.000</strong>
+        </div>
+        <div class="calc-tile">
+          <span class="label">بالشهر</span>
+          <strong id="calcPerMonth">0.00</strong>
+        </div>
+        <div class="calc-tile">
+          <span class="label">بالسنة</span>
+          <strong id="calcPerYear">0.00</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- Daily History Table -->
+    <section class="card">
+      <div class="section-head">
+        <div>
+          <h2>الاستهلاك اليومي الفعلي</h2>
+          <p class="section-sub">تفصيل استهلاك وتكلفة كل يوم حسب استخدامك الحقيقي</p>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="sessions-table">
+          <thead>
+            <tr>
+              <th>التاريخ</th>
+              <th>المدة على الشاحن</th>
+              <th>شحن البطارية</th>
+              <th>الاستهلاك</th>
+              <th>التكلفة</th>
+              <th style="width: 120px;">النسبة</th>
+            </tr>
+          </thead>
+          <tbody id="dailyBody">
+            <tr><td colspan="6" class="empty-cell">سيظهر سجل كل يوم تلقائياً عند التوصيل بالشاحن.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Sessions Table -->
+    <section class="card">
+      <div class="section-head">
+        <div>
+          <h2>سجل الجلسات</h2>
+          <p class="section-sub">تُحفظ الجلسة النشطة تلقائياً كل 10 ثوانٍ</p>
+        </div>
+        <a href="/api/sessions/export.csv" class="btn btn-tinted btn-sm">تصدير CSV</a>
+      </div>
+
+      <div class="table-wrap">
+        <table class="sessions-table">
+          <thead>
+            <tr>
+              <th>البداية</th>
+              <th>المدة على الشاحن</th>
+              <th>متوسط الواط</th>
+              <th>أعلى واط</th>
+              <th>الاستهلاك</th>
+              <th>التكلفة</th>
+              <th>ملاحظة</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="sessionsBody">
+            <tr><td colspan="8" class="empty-cell">لا توجد جلسات محفوظة بعد.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="footer site-footer">
+      <p>
+        يعتمد القياس على حساسات Windows الأصلية (RAPL للمعالج، nvidia-smi لكرت الشاشة، ومعدل شحن البطارية) مع احتساب كفاءة الشاحن.
+        تُحفظ كل البيانات محلياً في ملف data.json.
+      </p>
+      <div class="social-bar">
+        <span class="social-label">تابعني</span>
+        <div class="social-links">
+          <a href="https://yai.kulshy.online/" target="_blank" rel="noopener noreferrer" class="social-pill social-web">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="2" y1="12" x2="22" y2="12"></line>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+            </svg>
+            <span>موقعي</span>
+          </a>
+          <a href="https://www.instagram.com/yai0z" target="_blank" rel="noopener noreferrer" class="social-pill social-ig">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+              <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+              <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+            </svg>
+            <span>إنستغرام</span>
+          </a>
+          <a href="https://www.linkedin.com/in/yousef-mahdi-3429b041b/" target="_blank" rel="noopener noreferrer" class="social-pill social-li">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+              <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/>
+            </svg>
+            <span>لينكدإن</span>
+          </a>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Save Session Sheet Modal -->
+  <div id="saveModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <h3>حفظ الجلسة الحالية</h3>
+      <p class="section-sub">يمكنك إضافة وصف قصير للجلسة قبل تصفير العدّاد.</p>
+      <input id="sessionNoteInput" class="sheet-input" type="text" maxlength="80" placeholder="مثال: شغل صباحي أو مونتاج فيديو" />
+      <div class="modal-actions">
+        <button id="confirmSaveBtn" class="btn btn-primary btn-block" type="button">حفظ وتصفير</button>
+        <button id="resetOnlyBtn" class="btn btn-danger-soft btn-block" type="button">تصفير بدون حفظ</button>
+        <button id="cancelSaveBtn" class="btn btn-tinted btn-block" type="button">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='app.js') }}?v=11"></script>
+</body>
+</html>
