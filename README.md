@@ -9,9 +9,14 @@
     <img alt="Offline" src="https://img.shields.io/badge/Mode-Local%20%26%20Offline-FF9500?style=flat-square" />
   </p>
   <p>
-    <a href="https://github.com/yisefmahdi/YAI-Power/releases/latest">
-      <img alt="Download YAI Power.exe" src="https://img.shields.io/badge/%E2%AC%87%20%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20YAI%20Power.exe-v1.0.0%20%7C%20Windows%2064--bit-34C759?style=for-the-badge" />
+    <a href="https://github.com/yisefmahdi/YAI-Power/releases/download/v1.0.0/YAI.Power.exe">
+      <img alt="Download YAI Power.exe" src="https://img.shields.io/badge/Download-YAI_Power.exe_(v1.0.0)-34C759?style=for-the-badge&logo=windows&logoColor=white" />
     </a>
+  </p>
+  <p>
+    <strong><a href="https://github.com/yisefmahdi/YAI-Power/releases/download/v1.0.0/YAI.Power.exe">⬇️ تحميل مباشر: YAI Power.exe (14.3 MB)</a></strong>
+    ·
+    <a href="https://github.com/yisefmahdi/YAI-Power/releases/tag/v1.0.0">صفحة الإصدار v1.0.0</a>
   </p>
 </div>
 
