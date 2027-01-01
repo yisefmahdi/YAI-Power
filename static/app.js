@@ -233,8 +233,16 @@
     $("cpuBar").style.width = pct(p.cpu_w);
 
     $("gpuW").textContent = `${fmt(p.gpu_w, 1)} W`;
-    $("gpuPct").textContent = p.gpu_source === "nvidia-smi" ? `(${fmt(p.gpu_util_pct, 0)}%)` : "(مدمج)";
-    $("gpuSrcTag").textContent = p.gpu_source === "nvidia-smi" ? "nvidia-smi" : "غير متاح";
+    if (p.gpu_source === "sleeping") {
+      $("gpuPct").textContent = "(نائم)";
+      $("gpuSrcTag").textContent = "نائم · 0 W";
+    } else if (p.gpu_source === "nvidia-smi") {
+      $("gpuPct").textContent = `(${fmt(p.gpu_util_pct, 0)}%)`;
+      $("gpuSrcTag").textContent = "nvidia-smi";
+    } else {
+      $("gpuPct").textContent = "(مدمج)";
+      $("gpuSrcTag").textContent = "غير متاح";
+    }
     $("gpuBar").style.width = pct(p.gpu_w);
 
     $("restW").textContent = `${fmt(p.rest_w, 1)} W`;

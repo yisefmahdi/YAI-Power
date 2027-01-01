@@ -1,8 +1,8 @@
 # UTF-8 Windows Version Resource for YAI Power.exe
 VSVersionInfo(
   ffi=FixedFileInfo(
-    filevers=(1, 0, 0, 0),
-    prodvers=(1, 0, 0, 0),
+    filevers=(1, 0, 1, 0),
+    prodvers=(1, 0, 1, 0),
     mask=0x3f,
     flags=0x0,
     OS=0x40004,
@@ -18,12 +18,12 @@ VSVersionInfo(
           [
             StringStruct('CompanyName', 'YAI — yai.kulshy.online'),
             StringStruct('FileDescription', 'YAI Power — Laptop Energy & Background App Manager'),
-            StringStruct('FileVersion', '1.0.0.0'),
+            StringStruct('FileVersion', '1.0.1.0'),
             StringStruct('InternalName', 'YAIPower'),
             StringStruct('LegalCopyright', '© 2027 Yousef Mahdi — yai.kulshy.online'),
             StringStruct('OriginalFilename', 'YAI Power.exe'),
             StringStruct('ProductName', 'YAI Power'),
-            StringStruct('ProductVersion', '1.0.0.0'),
+            StringStruct('ProductVersion', '1.0.1.0'),
           ]
         )
       ]

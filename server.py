@@ -233,45 +233,156 @@ class RaplReader:
             self.query = None
 
 
+class _DEVPROPKEY(ctypes.Structure):
+    _fields_ = [("fmtid", ctypes.c_byte * 16), ("pid", wintypes.ULONG)]
+
+
+_DEVPKEY_POWER_DATA = _DEVPROPKEY(
+    (ctypes.c_byte * 16)(0x4E, 0x25, 0x5C, 0xA4, 0x1C, 0xDF, 0xFD, 0x4E, 0x80, 0x20, 0x67, 0xD1, 0x46, 0xA8, 0x50, 0xE0),
+    32,
+)
+_DISPLAY_CLASS_GUID = "{4d36e968-e325-11ce-bfc1-08002be10318}"
+
+
 class NvidiaGpuReader:
-    """Reads discrete NVIDIA GPU power draw via nvidia-smi (cached every ~2s)."""
+    """
+    Zero-wake discrete NVIDIA GPU power monitor.
+    Uses Windows CfgMgr32 DEVPKEY_Device_PowerData (read-only kernel query, <0.1 ms)
+    to check whether the GPU is in D0 (awake) or D3 (sleeping).
+    NEVER invokes nvidia-smi while the GPU is asleep (D3), preventing the classic
+    Optimus 15W battery drain caused by polling nvidia-smi!
+    """
 
     def __init__(self) -> None:
         self.available = False
-        self.name = None
+        self.name: str | None = None
+        self._cfgmgr = None
+        self._devinst = None
         self._last_read = 0.0
-        self._cached = {"available": False, "name": None, "power_w": 0.0, "util_pct": 0.0}
-        self._probe()
+        self._idle_backoff_until = 0.0
+        self._cached = {
+            "available": False,
+            "sleeping": False,
+            "name": None,
+            "power_w": 0.0,
+            "util_pct": 0.0,
+        }
+        self._probe_registry()
 
-    def _probe(self) -> None:
+    def _probe_registry(self) -> None:
+        """Discovers NVIDIA display adapter via Registry + CfgMgr32 without waking the GPU."""
         try:
-            res = subprocess.run(
-                ["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"],
-                capture_output=True,
-                text=True,
-                timeout=2.0,
-                creationflags=CREATE_NO_WINDOW,
-            )
-            if res.returncode == 0 and res.stdout.strip():
-                self.available = True
-                self.name = res.stdout.strip().splitlines()[0].strip()
-                self._cached["name"] = self.name
-                self._cached["available"] = True
+            import winreg
+            cfgmgr = ctypes.WinDLL("cfgmgr32")
+            base = r"SYSTEM\CurrentControlSet\Enum\PCI"
+            found_id = None
+            found_name = None
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, base) as root:
+                i = 0
+                while found_id is None:
+                    try:
+                        sub = winreg.EnumKey(root, i)
+                        i += 1
+                    except OSError:
+                        break
+                    if not sub.upper().startswith("VEN_10DE"):
+                        continue
+                    with winreg.OpenKey(root, sub) as dev:
+                        j = 0
+                        while True:
+                            try:
+                                inst = winreg.EnumKey(dev, j)
+                                j += 1
+                            except OSError:
+                                break
+                            try:
+                                with winreg.OpenKey(dev, inst) as ik:
+                                    cguid, _ = winreg.QueryValueEx(ik, "ClassGUID")
+                                    if str(cguid).lower() == _DISPLAY_CLASS_GUID:
+                                        found_id = f"PCI\\{sub}\\{inst}"
+                                        desc, _ = winreg.QueryValueEx(ik, "DeviceDesc")
+                                        found_name = str(desc).split(";")[-1].strip() or "NVIDIA GPU"
+                                        break
+                            except OSError:
+                                continue
+
+            if not found_id:
+                self.available = False
+                return
+
+            devinst = wintypes.DWORD()
+            if cfgmgr.CM_Locate_DevNodeW(ctypes.byref(devinst), found_id, 0) != 0:
+                self.available = False
+                return
+
+            self._cfgmgr = cfgmgr
+            self._devinst = devinst
+            self.name = found_name
+            self.available = True
+            self._cached = {
+                "available": True,
+                "sleeping": True,
+                "name": self.name,
+                "power_w": 0.0,
+                "util_pct": 0.0,
+            }
         except Exception:
             self.available = False
 
+    def _get_d_state(self) -> int:
+        """Returns Windows PowerDeviceState: 1=D0 (awake), 4=D3 (asleep), -1=unknown."""
+        if not self._cfgmgr or self._devinst is None:
+            return -1
+        try:
+            prop_type = wintypes.ULONG()
+            buf = (ctypes.c_ubyte * 128)()
+            buf_size = wintypes.ULONG(ctypes.sizeof(buf))
+            rc = self._cfgmgr.CM_Get_DevNode_PropertyW(
+                self._devinst,
+                ctypes.byref(_DEVPKEY_POWER_DATA),
+                ctypes.byref(prop_type),
+                buf,
+                ctypes.byref(buf_size),
+                0,
+            )
+            if rc == 0 and buf_size.value >= 8:
+                return int.from_bytes(bytes(buf[4:8]), "little")
+        except Exception:
+            pass
+        return -1
+
     def read(self) -> dict[str, Any]:
         if not self.available:
-            return {"available": False, "name": None, "power_w": 0.0, "util_pct": 0.0}
+            return {"available": False, "sleeping": False, "name": None, "power_w": 0.0, "util_pct": 0.0}
+
+        # Step 1: Read-only zero-wake kernel D-state check
+        dstate = self._get_d_state()
+        if dstate != 1:
+            # GPU is asleep (D3cold/D3hot/D2/D1) -> NEVER invoke nvidia-smi!
+            self._idle_backoff_until = 0.0
+            self._cached = {
+                "available": True,
+                "sleeping": True,
+                "name": self.name,
+                "power_w": 0.0,
+                "util_pct": 0.0,
+            }
+            return dict(self._cached)
+
         now = time.monotonic()
-        if now - self._last_read < 1.8:
+        # Step 2: If previously idle at 0% & 0 MiB, back off so GPU can return to D3 sleep
+        if now < self._idle_backoff_until:
+            return dict(self._cached)
+
+        if now - self._last_read < 2.0:
             return dict(self._cached)
         self._last_read = now
+
         try:
             res = subprocess.run(
                 [
                     "nvidia-smi",
-                    "--query-gpu=power.draw,utilization.gpu",
+                    "--query-gpu=power.draw,utilization.gpu,memory.used",
                     "--format=csv,noheader,nounits",
                 ],
                 capture_output=True,
@@ -282,14 +393,28 @@ class NvidiaGpuReader:
             if res.returncode == 0 and res.stdout.strip():
                 line = res.stdout.strip().splitlines()[0]
                 parts = [p.strip() for p in line.split(",")]
-                power_w = float(parts[0]) if parts[0] not in ("", "N/A", "[N/A]") else 0.0
-                util_pct = float(parts[1]) if len(parts) > 1 and parts[1] not in ("", "N/A", "[N/A]") else 0.0
-                self._cached = {
-                    "available": True,
-                    "name": self.name,
-                    "power_w": round(max(0.0, min(250.0, power_w)), 2),
-                    "util_pct": round(max(0.0, min(100.0, util_pct)), 1),
-                }
+                power_w = float(parts[0]) if parts[0] not in ("", "N/A", "[N/A]", "[Not Supported]") else 0.0
+                util_pct = float(parts[1]) if len(parts) > 1 and parts[1] not in ("", "N/A", "[N/A]", "[Not Supported]") else 0.0
+                mem_used = float(parts[2]) if len(parts) > 2 and parts[2] not in ("", "N/A", "[N/A]", "[Not Supported]") else 0.0
+                # If GPU is awake but completely idle (0% & <10 MiB VRAM), back off 20s so Optimus puts it to sleep
+                if util_pct == 0.0 and mem_used < 10.0:
+                    self._idle_backoff_until = now + 20.0
+                    self._cached = {
+                        "available": True,
+                        "sleeping": True,
+                        "name": self.name,
+                        "power_w": 0.0,
+                        "util_pct": 0.0,
+                    }
+                else:
+                    self._idle_backoff_until = 0.0
+                    self._cached = {
+                        "available": True,
+                        "sleeping": False,
+                        "name": self.name,
+                        "power_w": round(max(0.0, min(250.0, power_w)), 2),
+                        "util_pct": round(max(0.0, min(100.0, util_pct)), 1),
+                    }
         except Exception:
             pass
         return dict(self._cached)
@@ -843,7 +968,8 @@ class PowerMonitor:
             cpu_source = "estimated"
 
         gpu_w = float(gpu["power_w"]) if gpu["available"] else 0.0
-        gpu_source = "nvidia-smi" if gpu["available"] else "none"
+        gpu_sleeping = bool(gpu.get("sleeping", False))
+        gpu_source = "sleeping" if (gpu["available"] and gpu_sleeping) else ("nvidia-smi" if gpu["available"] else "none")
 
         with self.lock:
             settings = self.data["settings"]

@@ -9,14 +9,14 @@
     <img alt="Offline" src="https://img.shields.io/badge/Mode-Local%20%26%20Offline-FF9500?style=flat-square" />
   </p>
   <p>
-    <a href="https://github.com/yisefmahdi/YAI-Power/releases/download/v1.0.0/YAI.Power.exe">
-      <img alt="Download YAI Power.exe" src="https://img.shields.io/badge/Download-YAI_Power.exe_(v1.0.0)-34C759?style=for-the-badge&logo=windows&logoColor=white" />
+    <a href="https://github.com/yisefmahdi/YAI-Power/releases/download/v1.0.1/YAI.Power.exe">
+      <img alt="Download YAI Power.exe" src="https://img.shields.io/badge/Download-YAI_Power.exe_(v1.0.1)-34C759?style=for-the-badge&logo=windows&logoColor=white" />
     </a>
   </p>
   <p>
-    <strong><a href="https://github.com/yisefmahdi/YAI-Power/releases/download/v1.0.0/YAI.Power.exe">⬇️ تحميل مباشر: YAI Power.exe (14.3 MB)</a></strong>
+    <strong><a href="https://github.com/yisefmahdi/YAI-Power/releases/download/v1.0.1/YAI.Power.exe">⬇️ تحميل مباشر: YAI Power.exe (14.4 MB)</a></strong>
     ·
-    <a href="https://github.com/yisefmahdi/YAI-Power/releases/tag/v1.0.0">صفحة الإصدار v1.0.0</a>
+    <a href="https://github.com/yisefmahdi/YAI-Power/releases/tag/v1.0.1">صفحة الإصدار v1.0.1</a>
   </p>
 </div>
 
@@ -27,7 +27,7 @@
 ### 1. الطاقة (`/`) — قياس مباشر وحساب التكلفة
 - قراءة حية كل ثانية من حساسات Windows الأصلية:
   - **المعالج (CPU):** عبر `Intel RAPL` (`pdh.dll`) مع تقدير ذكي بديل لأجهزة AMD أو الأنظمة التي لا تدعم RAPL.
-  - **كرت الشاشة (GPU):** عبر `nvidia-smi` (يتجاهله تلقائياً إن لم يوجد كرت NVIDIA).
+  - **كرت الشاشة (GPU):** فحص حالة الطاقة أولاً عبر `cfgmgr32.dll` (`DEVPKEY_Device_PowerData`) بدون إيقاظ الكرت من وضع السكون `D3` (صفر استهلاك خفي على أجهزة Optimus)، وقراءة `nvidia-smi` فقط عند تشغيل الكرت فعلياً.
   - **الشاحن والبطارية:** عبر `powrprof.dll` (`CallNtPowerInformation`) بمطابقة تامة مع قراءات `HWiNFO64`.
 - **معايرة تلقائية ذكية** لاستهلاك الشاشة واللوحة وباقي القطع عند العمل على البطارية.
 - حساب السحب الفعلي من الحائط (`AC`) مع كفاءة الشاحن القابلة للتخصيص (الافتراضي `88%` للشواحن الأصلية).
